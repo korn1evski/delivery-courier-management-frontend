@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import type { Courier, Order, OrderDetails } from '../api/types';
 import { mdl, orderKindLabel, statusLabel, vehicleColor } from '../lib/labels';
 import { StatusPill } from './OrderList';
+import { PatternTag } from '../patterns/PatternTag';
 
 interface OrderDetailProps {
   order: Order;
@@ -91,6 +92,7 @@ export function OrderDetail({ order, courier, onCancel, onClose }: OrderDetailPr
         </button>
       </header>
 
+      <PatternTag id="state" />
       <ol className={`lifecycle${cancelled ? ' lifecycle--cancelled' : ''}`}>
         {steps.map((s) => (
           <li key={s.label} className={s.done ? 'is-done' : ''}>
@@ -110,7 +112,9 @@ export function OrderDetail({ order, courier, onCancel, onClose }: OrderDetailPr
 
       <div className="order-detail__grid">
         <div>
-          <h4>Customer price</h4>
+          <h4>
+            Customer price <PatternTag id="decorator" />
+          </h4>
           {error && <p className="error-text">{error}</p>}
           {!details && !error && <p className="muted">Loading from order-service…</p>}
           {details && (

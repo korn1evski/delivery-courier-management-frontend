@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import type { Courier, Order, Point } from '../api/types';
+import type { Courier, Order, Point, VehicleType } from '../api/types';
 import { isActive, orderKindLabel, statusLabel, vehicleColor, vehicleLabel } from '../lib/labels';
 import { deliveryLimit, pathD, routeThrough, samePoint } from '../lib/streets';
 import { CourierLayer } from './map/CourierLayer';
-import { CancelledBadge, DeliveredBadge, StoreGlyph, WaitingCustomer } from './map/Glyphs';
+import { CancelledBadge, DeliveredBadge, StoreGlyph, VehicleGlyph, WaitingCustomer } from './map/Glyphs';
 
-export interface PlacingState {
-  stage: 'pickup' | 'dropoff' | 'details';
-  pickup?: Point;
-  dropoff?: Point;
-}
+/** What the user is placing on the map: a new order (shop, then customer) or a new courier. */
+export type PlacingState =
+  | { kind: 'order'; stage: 'pickup' | 'dropoff' | 'details'; pickup?: Point; dropoff?: Point }
+  | { kind: 'courier'; stage: 'position'; vehicle: VehicleType };
 
 interface CityMapProps {
   gridSize: number;
@@ -25,6 +24,8 @@ interface CityMapProps {
   placing?: PlacingState | null;
   onPlacePoint?: (point: Point) => void;
   animationMs?: number;
+  /** Small map without labels, pop-ups or hover cards (race view). */
+  compact?: boolean;
 }
 
 interface HoverPosition {
@@ -67,6 +68,7 @@ export function CityMap({
   placing,
   onPlacePoint,
   animationMs = 300,
+  compact = false,
 }: CityMapProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -141,11 +143,13 @@ export function CityMap({
     return { x, y, flipX: x > (box?.width ?? 0) * 0.6, flipY: y > (box?.height ?? 0) * 0.6 };
   };
 
-  const choosingPickup = placing?.stage === 'pickup';
-  const choosingDropoff = placing?.stage === 'dropoff';
+  const order = placing?.kind === 'order' ? placing : null;
+  const hiring = placing?.kind === 'courier' ? placing : null;
+  const choosingPickup = order?.stage === 'pickup';
+  const choosingDropoff = order?.stage === 'dropoff';
   // Any intersection can be chosen; existing pickup points are highlighted as suggestions.
-  const choosingPoint = choosingPickup || choosingDropoff;
-  const draftEnd = placing?.dropoff ?? (choosingDropoff ? cursor : null);
+  const choosingPoint = choosingPickup || choosingDropoff || hiring !== null;
+  const draftEnd = order?.dropoff ?? (choosingDropoff ? cursor : null);
 
   return (
     <div className={`map-wrap${placing ? ' map-wrap--placing' : ''}`} ref={wrap}>
@@ -192,7 +196,7 @@ export function CityMap({
           })}
 
         {/* Preview of the order being placed */}
-        {placing?.pickup && draftEnd && <path d={pathD(routeThrough([placing.pickup, draftEnd]))} className="map-route map-route--draft" />}
+        {order?.pickup && draftEnd && <path d={pathD(routeThrough([order.pickup, draftEnd]))} className="map-route map-route--draft" />}
 
         {/* Customers */}
         {orders.map((o) => {
@@ -223,7 +227,7 @@ export function CityMap({
         {/* Pickup points (restaurants, shops, depots) */}
         {pickups.map((p) => {
           const waiting = waitingAt.get(keyOf(p)) ?? 0;
-          const chosen = Boolean(placing?.pickup && samePoint(placing.pickup, p));
+          const chosen = Boolean(order?.pickup && samePoint(order.pickup, p));
           return (
             <g
               key={`pickup-${keyOf(p)}`}
@@ -252,14 +256,16 @@ export function CityMap({
           onSelect={(id) => !placing && onSelectCourier?.(id)}
           onHover={(id, e) => setHover(id && e ? { kind: 'courier', id, ...hoverAt(e) } : null)}
           durationMs={animationMs}
+          showLabels={!compact}
         />
 
         {/* Delivery pop-ups */}
-        {pops.map((p) => (
+        {!compact &&
+          pops.map((p) => (
           <text key={p.key} x={p.at.x} y={p.at.y - 0.6} className={`map-pop${p.late ? ' map-pop--late' : ''}`}>
             {p.text}
           </text>
-        ))}
+          ))}
 
         {/* Pickup point being chosen */}
         {choosingPickup && cursor && (
@@ -268,9 +274,16 @@ export function CityMap({
           </g>
         )}
 
+        {/* Courier being hired */}
+        {hiring && cursor && (
+          <g transform={`translate(${cursor.x} ${cursor.y})`} className="map-ghost">
+            <VehicleGlyph vehicle={hiring.vehicle} />
+          </g>
+        )}
+
         {/* Customer being placed */}
-        {draftEnd && placing && (
-          <g transform={`translate(${draftEnd.x} ${draftEnd.y})`} className={`map-ghost${placing.dropoff ? ' map-ghost--set' : ''}`}>
+        {draftEnd && order && (
+          <g transform={`translate(${draftEnd.x} ${draftEnd.y})`} className={`map-ghost${order.dropoff ? ' map-ghost--set' : ''}`}>
             <WaitingCustomer used={0} />
           </g>
         )}
@@ -292,7 +305,7 @@ export function CityMap({
         )}
       </svg>
 
-      {hover && !placing && <MapTooltip hover={hover} orders={orders} couriers={couriers} minute={minute} />}
+      {hover && !placing && !compact && <MapTooltip hover={hover} orders={orders} couriers={couriers} minute={minute} />}
     </div>
   );
 }

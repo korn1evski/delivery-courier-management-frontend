@@ -1,23 +1,35 @@
 import type { CommandType, RunSnapshot } from '../api/types';
 import { pad3, runStateLabel, strategyLabel } from '../lib/labels';
+import { PatternTag } from '../patterns/PatternTag';
 
 interface RunControlsProps {
   snapshot: RunSnapshot;
   busy: boolean;
   onCommand: (type: CommandType, minutes?: number, speed?: number) => void;
   onNewRun: () => void;
-  placing: boolean;
+  placing: 'order' | 'courier' | null;
   onPlaceOrder: () => void;
+  onHireCourier: () => void;
+  onRushHour: () => void;
+  rushBusy: boolean;
 }
 
 const speeds = [1, 2, 4, 8];
 
-/** Start / pause / resume / step / stop. Each button sends one Command object to the backend. */
-export function RunControls({ snapshot, busy, onCommand, onNewRun, placing, onPlaceOrder }: RunControlsProps) {
+/** Run controls. Each button sends one Command object to the backend. */
+export function RunControls({
+  snapshot,
+  busy,
+  onCommand,
+  onNewRun,
+  placing,
+  onPlaceOrder,
+  onHireCourier,
+  onRushHour,
+  rushBusy,
+}: RunControlsProps) {
   const { state, minute, speed } = snapshot.summary;
   const progress = Math.min(100, (minute / snapshot.durationMinutes) * 100);
-
-  // Order creation times, drawn as ticks on the time bar.
   const creationTicks = snapshot.orders.map((o) => o.createdAt);
 
   return (
@@ -27,12 +39,14 @@ export function RunControls({ snapshot, busy, onCommand, onNewRun, placing, onPl
           <span className={`state-dot state-dot--${state.toLowerCase()}`} aria-hidden />
           <span className="run-title__strategy">{strategyLabel[snapshot.summary.strategy]}</span>
           <span className="run-title__state">{runStateLabel[state]}</span>
+          <PatternTag id="strategy" />
         </div>
 
         <div className="button-row" role="group" aria-label="Run controls">
+          <PatternTag id="command" align="right" />
           {state === 'CREATED' && (
             <>
-              <button className="btn btn--primary" disabled={busy} onClick={() => onCommand('START')}>
+              <button className="btn btn--primary" disabled={busy} onClick={() => onCommand('START')} title="Start (Space)">
                 Start
               </button>
               <button className="btn" disabled={busy} onClick={() => onCommand('STEP', 5)}>
@@ -42,7 +56,7 @@ export function RunControls({ snapshot, busy, onCommand, onNewRun, placing, onPl
           )}
           {state === 'RUNNING' && (
             <>
-              <button className="btn btn--primary" disabled={busy} onClick={() => onCommand('PAUSE')}>
+              <button className="btn btn--primary" disabled={busy} onClick={() => onCommand('PAUSE')} title="Pause (Space)">
                 Pause
               </button>
               <button className="btn btn--quiet" disabled={busy} onClick={() => onCommand('STOP')}>
@@ -52,7 +66,7 @@ export function RunControls({ snapshot, busy, onCommand, onNewRun, placing, onPl
           )}
           {state === 'PAUSED' && (
             <>
-              <button className="btn btn--primary" disabled={busy} onClick={() => onCommand('RESUME')}>
+              <button className="btn btn--primary" disabled={busy} onClick={() => onCommand('RESUME')} title="Resume (Space)">
                 Resume
               </button>
               <button className="btn" disabled={busy} onClick={() => onCommand('STEP', 1)}>
@@ -79,13 +93,14 @@ export function RunControls({ snapshot, busy, onCommand, onNewRun, placing, onPl
           <div className="speed" role="radiogroup" aria-label="Simulation speed">
             <span className="speed__label">Speed</span>
             <div className="segmented segmented--small">
-              {speeds.map((s) => (
+              {speeds.map((s, i) => (
                 <button
                   key={s}
                   role="radio"
                   aria-checked={speed === s}
                   className={speed === s ? 'is-selected' : ''}
                   disabled={busy}
+                  title={`Speed ${s}× (key ${i + 1})`}
                   onClick={() => speed !== s && onCommand('SPEED', undefined, s)}
                 >
                   {s}×
@@ -93,9 +108,27 @@ export function RunControls({ snapshot, busy, onCommand, onNewRun, placing, onPl
               ))}
             </div>
           </div>
-          <button className={`btn${placing ? ' btn--active' : ''}`} onClick={onPlaceOrder} aria-pressed={placing}>
-            {placing ? 'Placing an order…' : 'Place an order'}
-          </button>
+          <div className="button-row">
+            <button
+              className={`btn${placing === 'order' ? ' btn--active' : ''}`}
+              onClick={onPlaceOrder}
+              aria-pressed={placing === 'order'}
+              title="Place an order (O)"
+            >
+              Place an order
+            </button>
+            <button
+              className={`btn${placing === 'courier' ? ' btn--active' : ''}`}
+              onClick={onHireCourier}
+              aria-pressed={placing === 'courier'}
+              title="Hire a courier (H)"
+            >
+              Hire a courier
+            </button>
+            <button className="btn" onClick={onRushHour} disabled={rushBusy} title="Five new orders at once (R)">
+              {rushBusy ? 'Ordering…' : 'Rush hour'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -106,11 +139,7 @@ export function RunControls({ snapshot, busy, onCommand, onNewRun, placing, onPl
         </div>
         <div className="timebar__track" aria-label={`Virtual minute ${minute} of ${snapshot.durationMinutes}`}>
           {creationTicks.map((t, i) => (
-            <span
-              key={i}
-              className="timebar__tick"
-              style={{ left: `${(t / snapshot.durationMinutes) * 100}%` }}
-            />
+            <span key={i} className="timebar__tick" style={{ left: `${(t / snapshot.durationMinutes) * 100}%` }} />
           ))}
           <span className="timebar__fill" style={{ width: `${progress}%` }} />
         </div>
