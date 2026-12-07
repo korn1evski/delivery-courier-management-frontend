@@ -6,6 +6,8 @@ import { WorkloadChart } from '../components/charts/WorkloadChart';
 import { ReportTree } from '../components/ReportTree';
 import { SetupForm } from '../components/SetupForm';
 import { mdl, strategyColor, strategyDescription, strategyLabel } from '../lib/labels';
+import { PatternTag } from '../patterns/PatternTag';
+import { RaceView } from './RaceView';
 
 interface Metric {
   label: string;
@@ -34,7 +36,11 @@ type StatsState =
   | { phase: 'ready'; report: ReportNode }
   | { phase: 'failed'; message: string };
 
+type Mode = 'instant' | 'race';
+
 export function CompareView() {
+  const [mode, setMode] = useState<Mode>('instant');
+  const [raceConfig, setRaceConfig] = useState<RunConfig | null>(null);
   const [result, setResult] = useState<ComparisonResult | null>(null);
   const [runs, setRuns] = useState<RunSnapshot[]>([]);
   const [stats, setStats] = useState<StatsState>({ phase: 'idle' });
@@ -42,6 +48,11 @@ export function CompareView() {
   const [error, setError] = useState<string | null>(null);
 
   const compare = async (config: RunConfig) => {
+    if (mode === 'race') {
+      // A new object each time, so pressing the button again starts a new race.
+      setRaceConfig({ ...config });
+      return;
+    }
     setBusy(true);
     setError(null);
     setResult(null);
@@ -105,12 +116,23 @@ export function CompareView() {
   return (
     <div className="compare-view">
       <aside className="panel panel--setup">
-        <h2 className="panel__title">Compare strategies</h2>
+        <h2 className="panel__title">
+          Compare strategies <PatternTag id="prototype" />
+        </h2>
+        <div className="segmented mode-switch" role="tablist" aria-label="Comparison mode">
+          <button role="tab" aria-selected={mode === 'instant'} className={mode === 'instant' ? 'is-selected' : ''} onClick={() => setMode('instant')}>
+            Instant results
+          </button>
+          <button role="tab" aria-selected={mode === 'race'} className={mode === 'race' ? 'is-selected' : ''} onClick={() => setMode('race')}>
+            Live race
+          </button>
+        </div>
         <p className="panel__intro">
-          The scenario is generated once from the seed. Each strategy then runs on its own copy, so the strategy is the
-          only difference between the three runs.
+          {mode === 'instant'
+            ? 'The scenario is generated once from the seed. Each strategy then runs on its own copy to the end, so the strategy is the only difference between the three runs.'
+            : 'Three cities are generated from the same seed and run live, side by side: same couriers, same orders, different dispatch strategy.'}
         </p>
-        <SetupForm withStrategy={false} submitLabel="Run comparison" busy={busy} onSubmit={compare} />
+        <SetupForm withStrategy={false} submitLabel={mode === 'instant' ? 'Run comparison' : 'Start race'} busy={busy} onSubmit={compare} />
         {error && (
           <p className="error-banner" role="alert">
             {error}
@@ -119,7 +141,15 @@ export function CompareView() {
       </aside>
 
       <section className="compare-results">
-        {!result && (
+        {mode === 'race' && raceConfig && <RaceView config={raceConfig} />}
+        {mode === 'race' && !raceConfig && (
+          <div className="compare-empty">
+            <h1>Watch the strategies race</h1>
+            <p>Start a race to see the same city dispatched three ways at once. Speed it up or pause all three together.</p>
+          </div>
+        )}
+
+        {mode === 'instant' && !result && (
           <div className="compare-empty">
             <h1>Same city, three dispatchers</h1>
             <p>
@@ -129,7 +159,7 @@ export function CompareView() {
           </div>
         )}
 
-        {result && (
+        {mode === 'instant' && result && (
           <>
             <header className="compare-header">
               <h1>
@@ -189,7 +219,9 @@ export function CompareView() {
 
             <section className="stats-section" aria-live="polite">
               <div className="stats-section__head">
-                <h3>Report from statistics-service</h3>
+                <h3>
+                  Report from statistics-service <PatternTag id="composite" /> <PatternTag id="observer" />
+                </h3>
                 <p className="muted">Built from the order events that order-service published to RabbitMQ.</p>
               </div>
               {stats.phase === 'collecting' && (
