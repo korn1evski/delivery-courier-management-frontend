@@ -15,10 +15,13 @@
   --muted: #5b6873;
   --faint: #8d99a3;
 
-  --bicycle: #1f8a5b;
+  --bicycle: #0e93ad;
   --scooter: #d99a00;
   --car: #2e54d6;
   --danger: #c2362f;
+  --ok: #2a9d5c;
+  --late: #d9730d;
+  --parcel: #a8743e;
 
   --strategy-nearest: #6b3fd0;
   --strategy-cost: #0b8781;
@@ -373,16 +376,21 @@ output {
 
 .stage__footer {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
 }
 
 .legend {
+  display: grid;
+  gap: 6px;
+}
+
+.legend ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: 6px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -422,10 +430,17 @@ output {
 }
 
 /* The map itself */
+.map-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
 .city-map {
   display: block;
   width: 100%;
   height: 100%;
+  user-select: none;
 }
 
 .map-street {
@@ -442,16 +457,28 @@ output {
 
 .map-route {
   fill: none;
-  stroke-width: 0.07;
+  stroke-width: 0.075;
   stroke-dasharray: 0.2 0.14;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.55;
+  opacity: 0.6;
+  transition: opacity 200ms;
 }
 
 .map-route--selected {
   stroke-width: 0.13;
   opacity: 1;
+  animation: march 1.2s linear infinite;
+}
+
+.map-route--dimmed {
+  opacity: 0.15;
+}
+
+.map-route--draft {
+  stroke: var(--ink);
+  stroke-width: 0.1;
+  opacity: 0.75;
   animation: march 1.2s linear infinite;
 }
 
@@ -463,92 +490,285 @@ output {
 
 .map-trail {
   fill: none;
-  stroke-width: 0.18;
+  stroke-width: 0.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.22;
+  opacity: 0.28;
 }
 
-.map-pickup rect {
-  fill: var(--ink);
-}
-
-.map-pickup path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 0.05;
-  stroke-linejoin: round;
-}
-
-.map-dropoff {
-  cursor: pointer;
-}
-
-.map-dropoff circle {
-  fill: #fff;
-  stroke: var(--ink);
-  stroke-width: 0.09;
-}
-
-.map-dropoff--waiting circle {
-  stroke: var(--muted);
-  stroke-dasharray: 0.12 0.08;
-}
-
-.map-dropoff--selected circle {
-  stroke-width: 0.15;
-  fill: #fff6d9;
-}
-
-.map-delivered {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 0.07;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.35;
-  cursor: pointer;
-}
-
-.map-delivered--selected {
-  opacity: 1;
-  stroke-width: 0.1;
-}
-
-.map-cancelled {
-  fill: none;
-  stroke: var(--danger);
-  stroke-width: 0.07;
-  stroke-linecap: round;
-  opacity: 0.6;
-  cursor: pointer;
-}
-
+/* Couriers */
 .map-courier {
   cursor: pointer;
-  transition: transform 320ms linear;
 }
 
-.map-courier--idle > :not(text):not(title) {
-  fill-opacity: 0.55;
+.glyph-vehicle__disc {
+  stroke: #fff;
+  stroke-width: 0.07;
+}
+
+.glyph-vehicle--idle .glyph-vehicle__disc {
+  fill-opacity: 0.6;
+}
+
+.glyph-icon circle,
+.glyph-icon path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.055;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyph-package rect {
+  fill: var(--parcel);
+  stroke: #fff;
+  stroke-width: 0.045;
+}
+
+.glyph-package path {
+  fill: none;
+  stroke: #f4e3cc;
+  stroke-width: 0.035;
 }
 
 .map-courier-halo {
   fill: none;
   stroke: var(--ink);
   stroke-width: 0.06;
-  stroke-dasharray: 0.12 0.1;
+  stroke-dasharray: 0.14 0.1;
 }
 
 .map-courier-label {
-  font-size: 0.42px;
-  font-weight: 600;
+  font-size: 0.4px;
+  font-weight: 700;
   fill: var(--ink);
   text-anchor: middle;
   paint-order: stroke;
   stroke: var(--paper);
   stroke-width: 0.14px;
   pointer-events: none;
+}
+
+/* Shops */
+.map-pickup {
+  cursor: default;
+}
+
+.glyph-store rect {
+  fill: var(--ink);
+}
+
+.glyph-store path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.045;
+  stroke-linejoin: round;
+}
+
+.glyph-store .glyph-store__awning {
+  fill: var(--scooter);
+  stroke: none;
+}
+
+.map-pickup__halo {
+  fill: color-mix(in srgb, var(--scooter) 22%, transparent);
+  stroke: var(--scooter);
+  stroke-width: 0.05;
+}
+
+.map-pickup--choosable .map-pickup__halo {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.map-pickup--chosen .map-pickup__halo {
+  fill: color-mix(in srgb, var(--scooter) 35%, transparent);
+  stroke-width: 0.08;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.map-count circle {
+  fill: var(--scooter);
+  stroke: #fff;
+  stroke-width: 0.05;
+}
+
+.map-count text {
+  font-size: 0.28px;
+  font-weight: 700;
+  fill: var(--ink);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* Customers */
+.map-customer {
+  cursor: pointer;
+}
+
+.glyph-customer__track {
+  fill: none;
+  stroke: rgba(22, 35, 46, 0.14);
+  stroke-width: 0.085;
+}
+
+.glyph-customer__ring {
+  fill: none;
+  stroke-width: 0.085;
+  stroke-linecap: round;
+  stroke: var(--ok);
+}
+
+.glyph-customer--warn .glyph-customer__ring {
+  stroke: var(--scooter);
+}
+
+.glyph-customer--late .glyph-customer__ring {
+  stroke: var(--danger);
+  animation: pulse 1s ease-in-out infinite;
+}
+
+.glyph-customer__bg {
+  fill: #fff;
+}
+
+.glyph-customer__house {
+  fill: var(--ink);
+}
+
+.glyph-done circle {
+  fill: var(--ok);
+  stroke: #fff;
+  stroke-width: 0.05;
+}
+
+.glyph-done--late circle {
+  fill: var(--late);
+}
+
+.glyph-done path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.075;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.glyph-cancelled circle {
+  fill: #b9c2c8;
+}
+
+.glyph-cancelled path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.065;
+  stroke-linecap: round;
+}
+
+.map-customer--done {
+  opacity: 0.85;
+}
+
+.map-select-ring {
+  fill: #fff;
+  fill-opacity: 0.6;
+  stroke: var(--ink);
+  stroke-width: 0.07;
+  stroke-dasharray: 0.16 0.1;
+}
+
+/* Delivery pop-ups */
+.map-pop {
+  font-size: 0.42px;
+  font-weight: 700;
+  fill: #17694a;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 0.16px;
+  pointer-events: none;
+  animation: pop-rise 1.8s ease-out forwards;
+}
+
+.map-pop--late {
+  fill: #a8460c;
+}
+
+@keyframes pop-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0.3px);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.8px);
+  }
+}
+
+/* Placing an order */
+.map-wrap--placing .city-map {
+  cursor: crosshair;
+}
+
+.map-catcher {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.map-ghost {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.map-ghost--set {
+  opacity: 1;
+}
+
+/* Hover card */
+.map-tooltip {
+  position: absolute;
+  transform: translate(14px, 14px);
+  display: grid;
+  gap: 2px;
+  min-width: 170px;
+  max-width: 260px;
+  padding: 9px 12px;
+  border-radius: var(--radius-s);
+  background: var(--ink);
+  color: #e8eef2;
+  font-size: 13px;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 6px 20px rgba(22, 35, 46, 0.25);
+  z-index: 5;
+}
+
+.map-tooltip--left {
+  transform: translate(calc(-100% - 14px), 14px);
+}
+
+.map-tooltip--up {
+  transform: translate(14px, calc(-100% - 14px));
+}
+
+.map-tooltip--left.map-tooltip--up {
+  transform: translate(calc(-100% - 14px), calc(-100% - 14px));
+}
+
+.map-tooltip strong {
+  color: #fff;
+  font-weight: 600;
 }
 
 /* Run controls and time bar */
@@ -563,6 +783,30 @@ output {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+
+.run-controls__secondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.speed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.speed__label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.btn--active {
+  border-color: var(--scooter);
+  background: color-mix(in srgb, var(--scooter) 12%, white);
 }
 
 .run-title {
@@ -717,6 +961,15 @@ output {
 .metric__unit {
   color: var(--muted);
   font-size: 13px;
+}
+
+.metric__note {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.metric--warn .metric__value {
+  color: var(--late);
 }
 
 .metric__bar {
@@ -935,6 +1188,94 @@ output {
 
 .event--run .event__message {
   font-weight: 600;
+}
+
+/* Placing an order */
+.place-order {
+  border: 1px solid color-mix(in srgb, var(--scooter) 55%, white);
+  background: color-mix(in srgb, var(--scooter) 6%, white);
+  border-radius: var(--radius-m);
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.place-order__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.place-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  counter-reset: step;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.place-steps li {
+  counter-increment: step;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.place-steps li::before {
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-strong);
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+
+.place-steps li.is-current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.place-steps li.is-current::before {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.place-steps li.is-done {
+  color: var(--muted);
+}
+
+.place-steps li.is-done::before {
+  content: '✓';
+  border-color: var(--ok);
+  background: var(--ok);
+  color: #fff;
+}
+
+.place-order__form {
+  display: grid;
+  gap: 12px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.check input {
+  accent-color: var(--ink);
+  width: 16px;
+  height: 16px;
 }
 
 /* Order detail */

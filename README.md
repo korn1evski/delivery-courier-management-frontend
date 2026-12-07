@@ -14,9 +14,10 @@ Web dashboard for the delivery simulator, built for the **ASS** and **TPSS** uni
 ### Live run
 
 - **New run:** orders, couriers, duration, seed and dispatch strategy.
-- **City map:** pickup points (squares), customers (circles), couriers moving along the streets with short trails, and the route of every active order. Click a courier or a customer to select it.
-- **Controls:** start, pause, resume, step 1 or 5 virtual minutes, stop. Each button sends one command to the backend (Command pattern).
-- **Metrics:** delivered orders, average delivery time, courier cost in MDL, orders in progress.
+- **City map:** shops (pickup points, with a badge for orders waiting there), customers with a countdown ring that turns green → amber → red as their delivery-time limit runs out, and couriers with a vehicle icon and a package badge while they carry an order. Couriers are animated along the streets around corners and leave short trails; active orders show their route. A pop-up appears for every delivery, and hovering anything shows a card with its details. The legend explains every symbol.
+- **Controls:** start, pause, resume, step 1 or 5 virtual minutes, stop, and speed 1× / 2× / 4× / 8×. Each control sends one command to the backend (Command pattern).
+- **Place an order:** choose a shop, then the customer's street corner, then the type, weight and express option. The strategy dispatches it like any other order. order-service validates it with the rules of its type (Factory Method), so for example a 7 kg food order is refused with the reason.
+- **Score:** delivered orders, on-time rate, average delivery time, courier cost in MDL.
 - **Orders, couriers and event log** tabs.
 - **Order details:** the order's lifecycle, its price breakdown from order-service (Decorator pattern), and a **Cancel order** button that appears only while order-service allows cancellation (State pattern).
 
@@ -69,10 +70,11 @@ src/
   components/   CityMap, RunControls, MetricsStrip, OrderList, CourierList, OrderDetail,
                 EventLog, SetupForm, ReportTree, charts/
   views/        RunView (live run) and CompareView (strategy comparison)
-  lib/          labels, colours and number formatting
+  components/map/  courier layer (street-following animation) and map symbols
+  lib/          labels, colours, number formatting and street geometry
   styles.css    design tokens and all styles
 ```
 
 ## Design
 
-The city is drawn as a municipal street plan: cool grey blocks, white streets with a wider avenue every fifth street, and a few parks. Vehicles have their own colour and shape (bicycle: green circle, scooter: saffron diamond, car: cobalt rectangle). Strategies have separate colours (violet, teal, vermilion) so they never mix with vehicles. Typography is Fira Sans with tabular figures, so changing numbers do not jitter. Animation is limited to what the simulation itself does: couriers moving, and the route of the selected order.
+The city is drawn as a municipal street plan: cool grey blocks, white streets with a wider avenue every fifth street, and a few parks. Vehicles have their own colour and icon (bicycle: cyan, scooter: saffron, car: cobalt); green is reserved for delivered orders. Couriers always stay on the streets: the map uses the same routing rule as the backend (`src/lib/streets.ts` and `Courier.moveTowards`). Strategies have separate colours (violet, teal, vermilion) so they never mix with vehicles. Typography is Fira Sans with tabular figures, so changing numbers do not jitter. Animation is limited to what the simulation itself does: couriers moving, and the route of the selected order.
