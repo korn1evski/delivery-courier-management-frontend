@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import type { Courier, Order } from '../../api/types';
+import type { Courier, Order, Point } from '../../api/types';
 import { vehicleColor } from '../../lib/labels';
 import { pathD, pointAlong, samePoint, streetRoute, tail, travelled } from '../../lib/streets';
 import { PackageBadge, VehicleGlyph } from './Glyphs';
