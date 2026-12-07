@@ -3,7 +3,7 @@
 export type StrategyType = 'NEAREST' | 'LOWEST_COST' | 'LEAST_LOADED';
 export type RoutingMode = 'GRID' | 'MAP_API';
 export type RunState = 'CREATED' | 'RUNNING' | 'PAUSED' | 'FINISHED';
-export type CommandType = 'START' | 'PAUSE' | 'RESUME' | 'STEP' | 'STOP';
+export type CommandType = 'START' | 'PAUSE' | 'RESUME' | 'STEP' | 'STOP' | 'SPEED';
 export type VehicleType = 'BICYCLE' | 'SCOOTER' | 'CAR';
 export type OrderKind = 'FOOD' | 'GROCERY' | 'PARCEL';
 export type OrderStatus = 'CREATED' | 'ASSIGNED' | 'PICKED_UP' | 'IN_TRANSIT' | 'DELIVERED' | 'CANCELLED';
@@ -36,6 +36,8 @@ export interface RunSummary {
   totalCostMdl: number;
   workloadByCourier: Record<string, number>;
   orderEventsSent: number;
+  /** Virtual minutes per real-time tick: 1, 2, 4 or 8. */
+  speed: number;
 }
 
 export interface Courier {
@@ -85,6 +87,14 @@ export interface RunSnapshot {
   orders: Order[];
   events: SimulationEvent[];
   commands: string[];
+}
+
+export interface PlaceOrderRequest {
+  type: OrderKind;
+  weightKg: number;
+  express: boolean;
+  pickup: Point;
+  dropoff: Point;
 }
 
 export interface ComparisonResult {

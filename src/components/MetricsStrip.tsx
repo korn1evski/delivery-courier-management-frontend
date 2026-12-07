@@ -1,9 +1,14 @@
-import type { RunSummary } from '../api/types';
+import type { Order, RunSummary } from '../api/types';
 import { mdl } from '../lib/labels';
+import { deliveryLimit } from '../lib/streets';
 
-/** Live metrics of the current run in one strip. */
-export function MetricsStrip({ summary }: { summary: RunSummary }) {
+/** Live score of the current run. */
+export function MetricsStrip({ summary, orders }: { summary: RunSummary; orders: Order[] }) {
   const deliveredShare = summary.totalOrders === 0 ? 0 : (summary.delivered / summary.totalOrders) * 100;
+  const delivered = orders.filter((o) => o.status === 'DELIVERED' && o.deliveredAt !== null);
+  const late = delivered.filter((o) => o.deliveredAt! - o.createdAt > deliveryLimit[o.type]).length;
+  const onTime = delivered.length === 0 ? null : Math.round(((delivered.length - late) / delivered.length) * 100);
+
   return (
     <dl className="metrics">
       <div className="metric metric--lead">
@@ -15,6 +20,16 @@ export function MetricsStrip({ summary }: { summary: RunSummary }) {
         <div className="metric__bar" aria-hidden>
           <span style={{ width: `${deliveredShare}%` }} />
         </div>
+        <span className="metric__note">
+          {summary.inProgress} in progress{summary.cancelled > 0 ? `, ${summary.cancelled} cancelled` : ''}
+        </span>
+      </div>
+      <div className={`metric${late > 0 ? ' metric--warn' : ''}`}>
+        <dt>On time</dt>
+        <dd>
+          <span className="metric__value">{onTime === null ? '–' : `${onTime}%`}</span>
+        </dd>
+        <span className="metric__note">{late === 0 ? 'No late deliveries' : `${late} late`}</span>
       </div>
       <div className="metric">
         <dt>Average delivery</dt>
@@ -28,13 +43,6 @@ export function MetricsStrip({ summary }: { summary: RunSummary }) {
         <dd>
           <span className="metric__value">{mdl(summary.totalCostMdl).replace(' MDL', '')}</span>
           <span className="metric__unit">MDL</span>
-        </dd>
-      </div>
-      <div className="metric">
-        <dt>In progress</dt>
-        <dd>
-          <span className="metric__value">{summary.inProgress}</span>
-          {summary.cancelled > 0 && <span className="metric__unit">{summary.cancelled} cancelled</span>}
         </dd>
       </div>
     </dl>
