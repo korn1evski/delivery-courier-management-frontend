@@ -1,40 +1,56 @@
+import type { ReactNode } from 'react';
 import type { VehicleType } from '../api/types';
-import { vehicleColor, vehicleLabel } from '../lib/labels';
+import { vehicleLabel } from '../lib/labels';
+import { CancelledBadge, DeliveredBadge, PackageBadge, StoreGlyph, VehicleGlyph, WaitingCustomer } from './map/Glyphs';
 
 const vehicles: VehicleType[] = ['BICYCLE', 'SCOOTER', 'CAR'];
 
-function VehicleSwatch({ vehicle }: { vehicle: VehicleType }) {
-  const fill = vehicleColor[vehicle];
+function Symbol({ children, label, size = 1.5 }: { children: ReactNode; label: string; size?: number }) {
+  const half = size / 2;
   return (
-    <svg viewBox="-1 -1 2 2" width="14" height="14" aria-hidden>
-      {vehicle === 'BICYCLE' && <circle r={0.7} fill={fill} />}
-      {vehicle === 'SCOOTER' && <rect x={-0.55} y={-0.55} width={1.1} height={1.1} transform="rotate(45)" fill={fill} />}
-      {vehicle === 'CAR' && <rect x={-0.85} y={-0.6} width={1.7} height={1.2} rx={0.3} fill={fill} />}
-    </svg>
+    <li>
+      <svg viewBox={`${-half} ${-half} ${size} ${size}`} width="22" height="22" aria-hidden>
+        {children}
+      </svg>
+      {label}
+    </li>
   );
 }
 
+/** Explains every symbol on the map. */
 export function MapLegend() {
   return (
-    <ul className="legend">
-      {vehicles.map((v) => (
-        <li key={v}>
-          <VehicleSwatch vehicle={v} />
-          {vehicleLabel[v]}
-        </li>
-      ))}
-      <li>
-        <svg viewBox="-1 -1 2 2" width="14" height="14" aria-hidden>
-          <rect x={-0.75} y={-0.75} width={1.5} height={1.5} rx={0.3} fill="var(--ink)" />
-        </svg>
-        Pickup point
-      </li>
-      <li>
-        <svg viewBox="-1 -1 2 2" width="14" height="14" aria-hidden>
-          <circle r={0.62} fill="#fff" stroke="var(--ink)" strokeWidth={0.32} />
-        </svg>
-        Customer
-      </li>
-    </ul>
+    <div className="legend">
+      <ul aria-label="Couriers">
+        {vehicles.map((v) => (
+          <Symbol key={v} label={vehicleLabel[v]}>
+            <VehicleGlyph vehicle={v} />
+          </Symbol>
+        ))}
+        <Symbol label="Carrying an order" size={1.8}>
+          <g transform="translate(-0.15 0.15)">
+            <VehicleGlyph vehicle="CAR" />
+            <PackageBadge />
+          </g>
+        </Symbol>
+      </ul>
+      <ul aria-label="Places">
+        <Symbol label="Shop (pickup point)">
+          <StoreGlyph />
+        </Symbol>
+        <Symbol label="Customer waiting (ring = time used)">
+          <WaitingCustomer used={0.6} />
+        </Symbol>
+        <Symbol label="Delivered on time">
+          <DeliveredBadge late={false} />
+        </Symbol>
+        <Symbol label="Delivered late">
+          <DeliveredBadge late />
+        </Symbol>
+        <Symbol label="Cancelled">
+          <CancelledBadge />
+        </Symbol>
+      </ul>
+    </div>
   );
 }
