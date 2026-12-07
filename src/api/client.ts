@@ -4,12 +4,14 @@ import type {
   OrderDetails,
   OrderHistoryEntry,
   PlaceOrderRequest,
+  Point,
   ReportNode,
   RunConfig,
   RunProgress,
   RunSnapshot,
   RunSummary,
   StrategyType,
+  VehicleType,
 } from './types';
 
 /** Error with the message the backend sent (Spring ProblemDetail "detail"). */
@@ -55,6 +57,8 @@ export const api = {
   command: (runId: string, type: CommandType, minutes?: number, speed?: number) =>
     post<RunSnapshot>(`/api/simulations/${runId}/commands`, { type, minutes, speed }),
   placeOrder: (runId: string, order: PlaceOrderRequest) => post<RunSnapshot>(`/api/simulations/${runId}/orders`, order),
+  hireCourier: (runId: string, vehicle: VehicleType, position: Point) =>
+    post<RunSnapshot>(`/api/simulations/${runId}/couriers`, { vehicle, position }),
   cancelOrder: (runId: string, orderId: string) =>
     post<{ orderId: string; accepted: boolean }>(`/api/simulations/${runId}/orders/${orderId}/cancel`),
   compare: (config: RunConfig, strategies?: StrategyType[]) =>

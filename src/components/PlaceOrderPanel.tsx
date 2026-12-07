@@ -3,9 +3,12 @@ import type { OrderKind, Point } from '../api/types';
 import { orderKindLabel } from '../lib/labels';
 import { deliveryLimit } from '../lib/streets';
 import type { PlacingState } from './CityMap';
+import { PatternTag } from '../patterns/PatternTag';
+
+type OrderPlacing = Extract<PlacingState, { kind: 'order' }>;
 
 interface PlaceOrderPanelProps {
-  placing: PlacingState;
+  placing: OrderPlacing;
   busy: boolean;
   error: string | null;
   onSubmit: (order: { type: OrderKind; weightKg: number; express: boolean; pickup: Point; dropoff: Point }) => void;
@@ -63,6 +66,7 @@ export function PlaceOrderPanel({ placing, busy, error, onSubmit, onBack, onCanc
             onSubmit({ type, weightKg, express, pickup: placing.pickup!, dropoff: placing.dropoff! });
           }}
         >
+          <PatternTag id="factory-method" />
           <div className="segmented" role="radiogroup" aria-label="Order type">
             {kinds.map((k) => (
               <button

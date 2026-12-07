@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from './api/client';
+import { patternOrder, patterns } from './patterns/patterns';
+import { PatternLensContext } from './patterns/PatternTag';
 import { CompareView } from './views/CompareView';
 import { RunView } from './views/RunView';
 
@@ -44,10 +46,12 @@ function Logo() {
 
 export default function App() {
   const [view, setView] = useState<View>('run');
+  const [lens, setLens] = useState(false);
   const backend = useBackendStatus();
 
   return (
-    <div className="app">
+    <PatternLensContext.Provider value={lens}>
+    <div className={`app${lens ? ' app--lens' : ''}`}>
       <header className="topbar">
         <div className="brand">
           <Logo />
@@ -68,6 +72,12 @@ export default function App() {
           </button>
         </nav>
 
+        <label className="lens-toggle">
+          <input type="checkbox" checked={lens} onChange={(e) => setLens(e.target.checked)} />
+          <span className="lens-toggle__switch" aria-hidden />
+          Show design patterns
+        </label>
+
         <span className={`backend backend--${backend}`} title="Connection to the API gateway">
           {backend === 'online' && 'Backend online'}
           {backend === 'offline' && 'Backend offline'}
@@ -75,15 +85,36 @@ export default function App() {
         </span>
       </header>
 
+      {lens && (
+        <div className="lens-strip" role="note">
+          <p>
+            Magenta tags mark the design pattern behind each part of the screen. Click one to see the class and the problem
+            it solves.
+          </p>
+          <ul>
+            {(['Creational', 'Structural', 'Behavioral'] as const).map((category) => (
+              <li key={category}>
+                <span className="lens-strip__category">{category}</span>
+                {patternOrder
+                  .filter((id) => patterns[id].category === category)
+                  .map((id) => patterns[id].name)
+                  .join(', ')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <main className="main">
         {/* Both views stay mounted so a running simulation keeps streaming while you compare. */}
         <div hidden={view !== 'run'}>
-          <RunView />
+          <RunView active={view === 'run'} />
         </div>
         <div hidden={view !== 'compare'}>
           <CompareView />
         </div>
       </main>
     </div>
+    </PatternLensContext.Provider>
   );
 }
