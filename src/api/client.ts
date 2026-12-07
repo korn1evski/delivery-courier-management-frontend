@@ -3,6 +3,7 @@ import type {
   ComparisonResult,
   OrderDetails,
   OrderHistoryEntry,
+  PlaceOrderRequest,
   ReportNode,
   RunConfig,
   RunProgress,
@@ -51,8 +52,9 @@ export const api = {
   createRun: (config: RunConfig) => post<RunSnapshot>('/api/simulations', config),
   listRuns: () => request<RunSummary[]>('/api/simulations'),
   getRun: (runId: string) => request<RunSnapshot>(`/api/simulations/${runId}`),
-  command: (runId: string, type: CommandType, minutes?: number) =>
-    post<RunSnapshot>(`/api/simulations/${runId}/commands`, { type, minutes }),
+  command: (runId: string, type: CommandType, minutes?: number, speed?: number) =>
+    post<RunSnapshot>(`/api/simulations/${runId}/commands`, { type, minutes, speed }),
+  placeOrder: (runId: string, order: PlaceOrderRequest) => post<RunSnapshot>(`/api/simulations/${runId}/orders`, order),
   cancelOrder: (runId: string, orderId: string) =>
     post<{ orderId: string; accepted: boolean }>(`/api/simulations/${runId}/orders/${orderId}/cancel`),
   compare: (config: RunConfig, strategies?: StrategyType[]) =>

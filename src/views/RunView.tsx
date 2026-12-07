@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { api } from '../api/client';
-import type { CommandType, RunConfig, RunSnapshot } from '../api/types';
-import { CityMap } from '../components/CityMap';
+import type { CommandType, PlaceOrderRequest, Point, RunConfig, RunSnapshot } from '../api/types';
+import { CityMap, type PlacingState } from '../components/CityMap';
+import { PlaceOrderPanel } from '../components/PlaceOrderPanel';
 import { CourierList } from '../components/CourierList';
 import { EventLog } from '../components/EventLog';
 import { MapLegend } from '../components/MapLegend';
@@ -22,6 +23,8 @@ export function RunView() {
   const [tab, setTab] = useState<Tab>('orders');
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [selectedCourierId, setSelectedCourierId] = useState<string | null>(null);
+  const [placing, setPlacing] = useState<PlacingState | null>(null);
+  const [placeError, setPlaceError] = useState<string | null>(null);
 
   const run = async <T,>(action: () => Promise<T>): Promise<T | undefined> => {
     setBusy(true);
@@ -42,11 +45,54 @@ export function RunView() {
       setSelectedOrderId(null);
       setSelectedCourierId(null);
       setTab('orders');
+      setPlacing(null);
       setCreated(next);
     });
 
-  const sendCommand = (type: CommandType, minutes?: number) =>
-    snapshot && run(async () => setSnapshot(await api.command(snapshot.id, type, minutes)));
+  const sendCommand = (type: CommandType, minutes?: number, speed?: number) =>
+    snapshot && run(async () => setSnapshot(await api.command(snapshot.id, type, minutes, speed)));
+
+  const togglePlacing = () => {
+    setPlaceError(null);
+    setPlacing((current) => (current ? null : { stage: 'pickup' }));
+    setSelectedOrderId(null);
+    setSelectedCourierId(null);
+  };
+
+  const pickPoint = (point: Point) => {
+    setPlaceError(null);
+    setPlacing((current) => {
+      if (!current) return current;
+      if (current.stage === 'pickup') return { stage: 'dropoff', pickup: point };
+      if (current.stage === 'dropoff') {
+        if (current.pickup && current.pickup.x === point.x && current.pickup.y === point.y) {
+          setPlaceError('The customer must be somewhere else than the shop.');
+          return current;
+        }
+        return { ...current, stage: 'details', dropoff: point };
+      }
+      return current;
+    });
+  };
+
+  const submitOrder = async (order: PlaceOrderRequest) => {
+    if (!snapshot) return;
+    setBusy(true);
+    setPlaceError(null);
+    try {
+      const next = await api.placeOrder(snapshot.id, order);
+      setSnapshot(next);
+      const placed = next.orders[next.orders.length - 1];
+      setPlacing(null);
+      if (placed) setSelectedOrderId(placed.id);
+      setTab('orders');
+    } catch (e) {
+      // For example order-service refusing a 7 kg food order (Factory Method rules).
+      setPlaceError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const cancelOrder = async (orderId: string) => {
     if (!snapshot) return false;
@@ -71,7 +117,14 @@ export function RunView() {
     <div className="run-view">
       <section className="stage" aria-label="City">
         {snapshot ? (
-          <RunControls snapshot={snapshot} busy={busy} onCommand={sendCommand} onNewRun={() => setCreated(null)} />
+          <RunControls
+            snapshot={snapshot}
+            busy={busy}
+            onCommand={sendCommand}
+            onNewRun={() => setCreated(null)}
+            placing={placing !== null}
+            onPlaceOrder={togglePlacing}
+          />
         ) : (
           <div className="stage__intro">
             <h1>Run the city</h1>
@@ -86,6 +139,9 @@ export function RunView() {
           <CityMap
             gridSize={snapshot?.gridSize ?? 20}
             seed={snapshot?.seed ?? defaultConfig.seed}
+            minute={snapshot?.summary.minute ?? 0}
+            placing={placing}
+            onPlacePoint={pickPoint}
             couriers={snapshot?.couriers ?? []}
             orders={snapshot?.orders ?? []}
             selectedOrderId={selectedOrderId}
@@ -127,9 +183,20 @@ export function RunView() {
 
         {snapshot && (
           <>
-            <MetricsStrip summary={snapshot.summary} />
+            <MetricsStrip summary={snapshot.summary} orders={snapshot.orders} />
 
-            {selectedOrder && (
+            {placing && (
+              <PlaceOrderPanel
+                placing={placing}
+                busy={busy}
+                error={placeError}
+                onSubmit={submitOrder}
+                onBack={() => setPlacing((p) => (p ? { stage: 'dropoff', pickup: p.pickup } : p))}
+                onCancel={() => setPlacing(null)}
+              />
+            )}
+
+            {selectedOrder && !placing && (
               <OrderDetail
                 order={selectedOrder}
                 courier={snapshot.couriers.find((c) => c.id === selectedOrder.courierId)}

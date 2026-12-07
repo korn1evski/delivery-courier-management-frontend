@@ -4,13 +4,17 @@ import { pad3, runStateLabel, strategyLabel } from '../lib/labels';
 interface RunControlsProps {
   snapshot: RunSnapshot;
   busy: boolean;
-  onCommand: (type: CommandType, minutes?: number) => void;
+  onCommand: (type: CommandType, minutes?: number, speed?: number) => void;
   onNewRun: () => void;
+  placing: boolean;
+  onPlaceOrder: () => void;
 }
 
+const speeds = [1, 2, 4, 8];
+
 /** Start / pause / resume / step / stop. Each button sends one Command object to the backend. */
-export function RunControls({ snapshot, busy, onCommand, onNewRun }: RunControlsProps) {
-  const { state, minute } = snapshot.summary;
+export function RunControls({ snapshot, busy, onCommand, onNewRun, placing, onPlaceOrder }: RunControlsProps) {
+  const { state, minute, speed } = snapshot.summary;
   const progress = Math.min(100, (minute / snapshot.durationMinutes) * 100);
 
   // Order creation times, drawn as ticks on the time bar.
@@ -69,6 +73,31 @@ export function RunControls({ snapshot, busy, onCommand, onNewRun }: RunControls
           )}
         </div>
       </div>
+
+      {state !== 'FINISHED' && (
+        <div className="run-controls__secondary">
+          <div className="speed" role="radiogroup" aria-label="Simulation speed">
+            <span className="speed__label">Speed</span>
+            <div className="segmented segmented--small">
+              {speeds.map((s) => (
+                <button
+                  key={s}
+                  role="radio"
+                  aria-checked={speed === s}
+                  className={speed === s ? 'is-selected' : ''}
+                  disabled={busy}
+                  onClick={() => speed !== s && onCommand('SPEED', undefined, s)}
+                >
+                  {s}×
+                </button>
+              ))}
+            </div>
+          </div>
+          <button className={`btn${placing ? ' btn--active' : ''}`} onClick={onPlaceOrder} aria-pressed={placing}>
+            {placing ? 'Placing an order…' : 'Place an order'}
+          </button>
+        </div>
+      )}
 
       <div className="timebar">
         <div className="timebar__clock">
