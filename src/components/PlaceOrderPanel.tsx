@@ -17,6 +17,8 @@ interface PlaceOrderPanelProps {
 }
 
 const kinds: OrderKind[] = ['FOOD', 'GROCERY', 'PARCEL'];
+const creators: Record<OrderKind, string> = { FOOD: 'FoodOrderCreator', GROCERY: 'GroceryOrderCreator', PARCEL: 'ParcelOrderCreator' };
+const products: Record<OrderKind, string> = { FOOD: 'FoodOrder', GROCERY: 'GroceryOrder', PARCEL: 'ParcelOrder' };
 
 /** Shown while the user places an order: pick a shop, pick a customer, then the details. */
 export function PlaceOrderPanel({ placing, busy, error, onSubmit, onBack, onCancel }: PlaceOrderPanelProps) {
@@ -34,7 +36,9 @@ export function PlaceOrderPanel({ placing, busy, error, onSubmit, onBack, onCanc
   return (
     <section className="place-order" aria-label="Place an order">
       <header className="place-order__header">
-        <h3>Place an order</h3>
+        <h3>
+          Place an order <PatternTag id="factory-method" />
+        </h3>
         <button className="btn btn--icon" onClick={onCancel} aria-label="Stop placing an order">
           ×
         </button>
@@ -66,7 +70,6 @@ export function PlaceOrderPanel({ placing, busy, error, onSubmit, onBack, onCanc
             onSubmit({ type, weightKg, express, pickup: placing.pickup!, dropoff: placing.dropoff! });
           }}
         >
-          <PatternTag id="factory-method" />
           <div className="segmented" role="radiogroup" aria-label="Order type">
             {kinds.map((k) => (
               <button
@@ -81,10 +84,11 @@ export function PlaceOrderPanel({ placing, busy, error, onSubmit, onBack, onCanc
               </button>
             ))}
           </div>
-          <p className="field__hint">
-            {type === 'FOOD' && `Up to 5 kg, delivered within ${deliveryLimit.FOOD} min.`}
-            {type === 'GROCERY' && `Up to 15 kg, delivered within ${deliveryLimit.GROCERY} min.`}
-            {type === 'PARCEL' && `Up to 30 kg, delivered within ${deliveryLimit.PARCEL} min.`}
+          <p className="factory-line">
+            <code>{creators[type]}</code> builds a <code>{products[type]}</code>:{' '}
+            {type === 'FOOD' && `up to 5 kg, within ${deliveryLimit.FOOD} min, no insurance.`}
+            {type === 'GROCERY' && `up to 15 kg, within ${deliveryLimit.GROCERY} min, no insurance.`}
+            {type === 'PARCEL' && `up to 30 kg, within ${deliveryLimit.PARCEL} min.`}
           </p>
 
           <div className="field">
