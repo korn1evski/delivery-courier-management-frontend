@@ -46,7 +46,7 @@ export function ObserverEvents({ externalId, status }: { externalId: string; sta
               <span>
                 {h.fromStatus ? `${statusLabel[h.fromStatus]} → ` : ''}
                 <strong>{statusLabel[h.toStatus]}</strong>
-                {h.courierId ? ` · ${h.courierId}` : ''}
+                {h.courierId ? `, ${h.courierId}` : ''}
               </span>
             </li>
           ))}

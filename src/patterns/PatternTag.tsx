@@ -59,7 +59,6 @@ export function PatternTag({ id, align = 'left' }: { id: PatternId; align?: 'lef
           setOpen((o) => !o);
         }}
         aria-expanded={open}
-        title={`${p.name}: ${p.simple}`}
       >
         {p.name}
       </button>

@@ -85,7 +85,7 @@ export function CityMap({
       if (before && before !== 'DELIVERED' && o.status === 'DELIVERED' && o.deliveredAt !== null) {
         const took = o.deliveredAt - o.createdAt;
         const late = took > deliveryLimit[o.type];
-        fresh.push({ key: `${o.id}-${o.deliveredAt}`, at: o.dropoff, text: `${late ? 'Late' : 'Delivered'} · ${took} min`, late });
+        fresh.push({ key: `${o.id}-${o.deliveredAt}`, at: o.dropoff, text: late ? `Late, ${took} min` : `Delivered in ${took} min`, late });
       }
       previousStatus.current.set(o.id, o.status);
     }
@@ -331,7 +331,7 @@ function MapTooltip({ hover, orders, couriers, minute }: { hover: Hover; orders:
     const waited = (o.deliveredAt ?? minute) - o.createdAt;
     lines = [
       `${orderKindLabel[o.type]}, ${o.weightKg} kg${o.express ? ', express' : ''}`,
-      statusLabel[o.status] + (o.courierId ? ` · courier ${o.courierId}` : ''),
+      statusLabel[o.status] + (o.courierId ? `, courier ${o.courierId}` : ''),
       o.status === 'DELIVERED'
         ? `Took ${waited} of ${limit} min${waited > limit ? ' (late)' : ''}`
         : o.status === 'CANCELLED'

@@ -3,7 +3,7 @@ import { pad3 } from '../lib/labels';
 
 const kindOf = (type: string) => {
   if (type === 'ORDER_DELIVERED') return 'delivered';
-  if (type === 'ORDER_CANCELLED' || type === 'ORDER_REJECTED' || type === 'CANCEL_REJECTED') return 'problem';
+  if (type === 'ORDER_CANCELLED' || type === 'ORDER_REJECTED' || type === 'CANCEL_REJECTED' || type === 'ERROR') return 'problem';
   if (type === 'RUN') return 'run';
   return 'default';
 };

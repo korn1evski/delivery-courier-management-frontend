@@ -3,9 +3,9 @@ import { vehicleLabel } from '../lib/labels';
 import { VehicleGlyph } from './map/Glyphs';
 
 const vehicles: { type: VehicleType; facts: string }[] = [
-  { type: 'BICYCLE', facts: '15 km/h · up to 8 kg · 8 km range · cheapest' },
-  { type: 'SCOOTER', facts: '25 km/h · up to 20 kg · 15 km range' },
-  { type: 'CAR', facts: '35 km/h · up to 50 kg · any distance · most expensive' },
+  { type: 'BICYCLE', facts: '15 km/h, carries up to 8 kg, 8 km range. Cheapest per km.' },
+  { type: 'SCOOTER', facts: '25 km/h, carries up to 20 kg, 15 km range.' },
+  { type: 'CAR', facts: '35 km/h, carries up to 50 kg, any distance. Most expensive per km.' },
 ];
 
 interface HireCourierPanelProps {

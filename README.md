@@ -1,4 +1,4 @@
-# Delivery and Courier Management Simulator — Frontend
+# Delivery and Courier Management Simulator: frontend
 
 [![CI](https://github.com/korn1evski/delivery-courier-management-frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/korn1evski/delivery-courier-management-frontend/actions/workflows/ci.yml)
 
@@ -43,12 +43,12 @@ Two modes:
 - **How it works** (third tab): the microservices architecture and all 12 design patterns in plain words, each with an everyday analogy, a small flow diagram, where to see it and a **Show me** button that opens the right screen, switches the pattern tags on and highlights the pattern.
 - **Show design patterns** (switch in the top bar): pink tags mark the pattern behind each part of the screen; click one for a plain explanation, the problem it solves and the backend classes. A **Patterns at work** feed under the map says, live, which pattern did what.
 - **Order panel**, one tab per pattern at work:
-  - *Lifecycle* — the order's **State** diagram: current state, allowed moves, no cancelling after pickup.
-  - *Why this courier* — the eligibility rules one by one (**Chain of Responsibility**) and the score each courier got (**Strategy**).
-  - *Price* — the base price wrapped in each extra (**Decorator**).
-  - *Events* — the listeners notified and the history they wrote (**Observer**).
+  - *Lifecycle*: the order's **State** diagram: current state, allowed moves, no cancelling after pickup.
+  - *Why this courier*: the eligibility rules one by one (**Chain of Responsibility**) and the score each courier got (**Strategy**).
+  - *Price*: the base price wrapped in each extra (**Decorator**).
+  - *Events*: the listeners notified and the history they wrote (**Observer**).
 - **Commands** tab: every control you used, as the **Command** object the server executed.
-- **New run** form: a live preview of the **Builder** calls, and a choice of distance calculator — city grid or map service — the two **Adapters**.
+- **New run** form: a live preview of the **Builder** calls, and a choice of distance calculator (city grid or map service), which are the two **Adapters**.
 
 ## Running
 

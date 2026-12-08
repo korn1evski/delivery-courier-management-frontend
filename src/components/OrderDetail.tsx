@@ -70,18 +70,17 @@ export function OrderDetail({ order, courier, couriers, onCancel, onClose, initi
             <StatusPill status={order.status} />
           </h3>
           <p className="muted">
-            {orderKindLabel[order.type]}, {order.weightKg} kg
-            {order.express && ', express'}
-            {order.insured && ', insured'}
+            {orderKindLabel[order.type]}, {order.weightKg} kg{order.express && ', express'}
+            {order.insured && ', insured'}.{' '}
             {courier && (
               <>
-                {' · courier '}
-                <span className="vehicle-dot" style={{ background: vehicleColor[courier.vehicle] }} aria-hidden />
-                {courier.id} {courier.name}
+                Courier <span className="vehicle-dot" style={{ background: vehicleColor[courier.vehicle] }} aria-hidden />
+                {courier.id} {courier.name}.{' '}
               </>
             )}
-            {details && ` · limit ${details.maxDeliveryMinutes} min`}
-            {order.deliveredAt !== null && ` · took ${order.deliveredAt - order.createdAt} min`}
+            {details && `Must arrive within ${details.maxDeliveryMinutes} min`}
+            {details && order.deliveredAt !== null && `, took ${order.deliveredAt - order.createdAt} min`}
+            {details && '.'}
             {details?.late && <span className="tag tag--late">Late</span>}
           </p>
         </div>

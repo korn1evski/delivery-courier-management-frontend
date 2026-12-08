@@ -38,11 +38,11 @@ export function HowItWorksView({ onShow }: { onShow: (id: PatternId) => void }) 
             </div>
             <div className="arch__box">
               <strong>order-service</strong>
-              <span>order rules, prices · PostgreSQL</span>
+              <span>order rules and prices, own database</span>
             </div>
             <div className="arch__box">
               <strong>statistics-service</strong>
-              <span>reports · PostgreSQL</span>
+              <span>reports, own database</span>
             </div>
           </div>
         </div>
@@ -56,9 +56,10 @@ export function HowItWorksView({ onShow }: { onShow: (id: PatternId) => void }) 
 
       {categories.map((category) => (
         <section key={category} className="how__category" aria-label={`${category} patterns`}>
-          <h2>
-            {category} patterns <span className="muted">— {categoryMeaning[category]}</span>
-          </h2>
+          <div className="how__category-head">
+            <h2>{category} patterns</h2>
+            <p className="muted">{categoryMeaning[category]}</p>
+          </div>
           <div className="how__grid">
             {patternOrder
               .filter((id) => patterns[id].category === category)
