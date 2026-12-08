@@ -30,7 +30,7 @@ export function CourierDetail({ courier, orders, onSelectOrder, onClose }: Couri
               {courier.id} {courier.name}
             </h3>
             <p className="muted">
-              {vehicleLabel[courier.vehicle]} ·{' '}
+              {vehicleLabel[courier.vehicle]},{' '}
               {current
                 ? `${current.status === 'ASSIGNED' ? 'going to pick up' : 'delivering'} order ${current.id}`
                 : 'available'}

@@ -42,8 +42,8 @@ export function RunControls({
           <PatternTag id="strategy" />
         </div>
         <p className="run-scenario">
-          Seed {snapshot.seed} · {snapshot.orders.length} orders so far · {snapshot.couriers.length} couriers ·{' '}
-          {snapshot.routing === 'grid' ? 'city grid' : 'map service'} distances
+          Seed {snapshot.seed}, {snapshot.orders.length} orders so far, {snapshot.couriers.length} couriers, distances from the{' '}
+          {snapshot.routing === 'grid' ? 'city grid' : 'map service'}.
           <PatternTag id="builder" />
           <PatternTag id="facade" />
         </p>

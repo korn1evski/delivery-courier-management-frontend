@@ -109,7 +109,7 @@ export function RunView({ active }: { active: boolean }) {
       setSelectedOrderId(null);
       setPlacing({ kind: 'order', stage: 'pickup' });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Only react when a new pattern is asked for, not on every snapshot.
   }, [spotlight]);
 
   const finished = live?.summary.state === 'FINISHED';
@@ -144,7 +144,7 @@ export function RunView({ active }: { active: boolean }) {
   const sendCommand = useCallback(
     (type: CommandType, minutes?: number, speed?: number) =>
       live && run(async () => setSnapshot(await api.command(live.id, type, minutes, speed))),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // The command targets the run by id, so the callback only changes with the run.
     [live?.id],
   );
 
@@ -344,7 +344,7 @@ export function RunView({ active }: { active: boolean }) {
               {status === 'live' && 'Live'}
               {status === 'connecting' && 'Connecting…'}
               {status === 'closed' && (replayIndex !== null ? 'Replay' : 'Run finished')}
-              {status === 'error' && 'Live updates lost — refresh the page'}
+              {status === 'error' && 'Live updates stopped. Refresh the page.'}
             </span>
           )}
         </div>
@@ -441,7 +441,6 @@ export function RunView({ active }: { active: boolean }) {
                   {label}
                 </button>
               ))}
-              {tab === 'commands' && <PatternTag id="command" align="right" />}
             </div>
 
             <div className="tab-body">
@@ -453,7 +452,8 @@ export function RunView({ active }: { active: boolean }) {
               {tab === 'commands' && (
                 <div className="commands">
                   <p className="muted">
-                    Every control you used became a command object on the server, executed the same way and recorded here.
+                    Every control you used became a command object on the server, executed the same way and recorded here.{' '}
+                    <PatternTag id="command" />
                   </p>
                   {snapshot.commands.length === 0 ? (
                     <p className="empty">No commands yet. Press Start, Pause, a speed or Step.</p>

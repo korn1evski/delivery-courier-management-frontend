@@ -6,7 +6,7 @@ import { patterns, type PatternId } from '../patterns/patterns';
 function explain(event: SimulationEvent): { ids: PatternId[]; text: string } | null {
   switch (event.type) {
     case 'RUN':
-      return { ids: ['command'], text: event.message.replace('Simulation ', 'Command executed: run ') };
+      return { ids: ['command'], text: event.message.replace('Simulation ', 'Run ') };
     case 'DISPATCH':
       return { ids: ['chain', 'strategy'], text: event.message };
     case 'ORDER_CREATED':
