@@ -1,44 +1,36 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import type { Courier, Order, OrderDetails } from '../api/types';
-import { mdl, orderKindLabel, statusLabel, vehicleColor } from '../lib/labels';
-import { StatusPill } from './OrderList';
+import { mdl, orderKindLabel, vehicleColor } from '../lib/labels';
 import { PatternTag } from '../patterns/PatternTag';
+import { DispatchExplain } from './order/DispatchExplain';
+import { ObserverEvents } from './order/ObserverEvents';
+import { PriceLayers } from './order/PriceLayers';
+import { StateDiagram } from './order/StateDiagram';
+import { StatusPill } from './OrderList';
+
+type Tab = 'lifecycle' | 'dispatch' | 'price' | 'events';
 
 interface OrderDetailProps {
   order: Order;
   courier: Courier | undefined;
+  couriers: Courier[];
   onCancel: (orderId: string) => Promise<boolean>;
   onClose: () => void;
-}
-
-interface Step {
-  label: string;
-  minute: number | null;
-  done: boolean;
-}
-
-function lifecycle(order: Order): Step[] {
-  const reached = (min: number | null) => min !== null;
-  const inTransit = order.status === 'IN_TRANSIT' || order.status === 'DELIVERED';
-  return [
-    { label: 'Created', minute: order.createdAt, done: true },
-    { label: 'Assigned', minute: order.assignedAt, done: reached(order.assignedAt) },
-    { label: 'Picked up', minute: order.pickedUpAt, done: reached(order.pickedUpAt) },
-    { label: 'In transit', minute: inTransit ? order.pickedUpAt : null, done: inTransit },
-    { label: 'Delivered', minute: order.deliveredAt, done: reached(order.deliveredAt) },
-  ];
+  /** Tab to open first (used by "Show me"). */
+  initialTab?: Tab;
 }
 
 /**
- * One order: its lifecycle, its price as calculated by order-service and, while order-service
- * allows it, a cancel button.
+ * One order, with a tab per design pattern at work: its lifecycle (State), why its courier was
+ * chosen (Chain of Responsibility + Strategy), its price (Decorator) and its events (Observer).
  */
-export function OrderDetail({ order, courier, onCancel, onClose }: OrderDetailProps) {
+export function OrderDetail({ order, courier, couriers, onCancel, onClose, initialTab }: OrderDetailProps) {
   const [details, setDetails] = useState<OrderDetails | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>(initialTab ?? 'lifecycle');
 
   useEffect(() => {
     let ignore = false;
@@ -62,9 +54,12 @@ export function OrderDetail({ order, courier, onCancel, onClose }: OrderDetailPr
     setNotice(accepted ? 'Order cancelled.' : 'Order-service refused: this order can no longer be cancelled.');
   };
 
-  const steps = lifecycle(order);
-  const cancelled = order.status === 'CANCELLED';
-  const priceLines = details?.priceBreakdown ? details.priceBreakdown.split('; ') : [];
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'lifecycle', label: 'Lifecycle' },
+    { id: 'dispatch', label: 'Why this courier' },
+    { id: 'price', label: 'Price' },
+    { id: 'events', label: 'Events' },
+  ];
 
   return (
     <section className="order-detail" aria-label={`Order ${order.id}`}>
@@ -85,6 +80,9 @@ export function OrderDetail({ order, courier, onCancel, onClose }: OrderDetailPr
                 {courier.id} {courier.name}
               </>
             )}
+            {details && ` · limit ${details.maxDeliveryMinutes} min`}
+            {order.deliveredAt !== null && ` · took ${order.deliveredAt - order.createdAt} min`}
+            {details?.late && <span className="tag tag--late">Late</span>}
           </p>
         </div>
         <button className="btn btn--icon" onClick={onClose} aria-label="Close order details">
@@ -92,67 +90,48 @@ export function OrderDetail({ order, courier, onCancel, onClose }: OrderDetailPr
         </button>
       </header>
 
-      <PatternTag id="state" />
-      <ol className={`lifecycle${cancelled ? ' lifecycle--cancelled' : ''}`}>
-        {steps.map((s) => (
-          <li key={s.label} className={s.done ? 'is-done' : ''}>
-            <span className="lifecycle__dot" aria-hidden />
-            <span className="lifecycle__label">{s.label}</span>
-            <span className="lifecycle__minute">{s.done && s.minute !== null ? `min ${s.minute}` : ''}</span>
-          </li>
+      <div className="segmented segmented--small order-tabs" role="tablist" aria-label="Order details">
+        {tabs.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'is-selected' : ''} onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
         ))}
-        {cancelled && (
-          <li className="is-done lifecycle__cancel">
-            <span className="lifecycle__dot" aria-hidden />
-            <span className="lifecycle__label">{statusLabel.CANCELLED}</span>
-            <span className="lifecycle__minute" />
-          </li>
-        )}
-      </ol>
-
-      <div className="order-detail__grid">
-        <div>
-          <h4>
-            Customer price <PatternTag id="decorator" />
-          </h4>
-          {error && <p className="error-text">{error}</p>}
-          {!details && !error && <p className="muted">Loading from order-service…</p>}
-          {details && (
-            <>
-              <ul className="price-lines">
-                {priceLines.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-              <p className="price-total">{mdl(details.customerPriceMdl)}</p>
-            </>
-          )}
-        </div>
-        <div>
-          <h4>Delivery</h4>
-          <dl className="facts">
-            <dt>Time limit</dt>
-            <dd>{details ? `${details.maxDeliveryMinutes} min` : '–'}</dd>
-            <dt>Took</dt>
-            <dd>
-              {order.deliveredAt !== null ? `${order.deliveredAt - order.createdAt} min` : '–'}
-              {details?.late && <span className="tag tag--late">Late</span>}
-            </dd>
-            <dt>Courier cost</dt>
-            <dd>{order.status === 'DELIVERED' ? mdl(order.costMdl) : '–'}</dd>
-          </dl>
-        </div>
       </div>
 
-      {(details?.canCancel || notice) && (
-        <footer className="order-detail__footer">
-          {details?.canCancel && (
-            <button className="btn btn--danger" disabled={cancelling} onClick={handleCancel}>
-              {cancelling ? 'Cancelling…' : 'Cancel order'}
-            </button>
+      {tab === 'lifecycle' && (
+        <>
+          <PatternTag id="state" />
+          <StateDiagram order={order} />
+          {(details?.canCancel || notice) && (
+            <footer className="order-detail__footer">
+              {details?.canCancel && (
+                <button className="btn btn--danger" disabled={cancelling} onClick={handleCancel}>
+                  {cancelling ? 'Cancelling…' : 'Cancel order'}
+                </button>
+              )}
+              {notice && <p className="muted">{notice}</p>}
+            </footer>
           )}
-          {notice && <p className="muted">{notice}</p>}
-        </footer>
+        </>
+      )}
+
+      {tab === 'dispatch' && <DispatchExplain decision={order.dispatch} couriers={couriers} />}
+
+      {tab === 'price' && (
+        <>
+          <PatternTag id="decorator" />
+          {error && <p className="error-text">{error}</p>}
+          {!details && !error && <p className="muted">Loading from order-service…</p>}
+          {details && <PriceLayers breakdown={details.priceBreakdown} total={details.customerPriceMdl} />}
+          {order.status === 'DELIVERED' && <p className="muted">The courier was paid {mdl(order.costMdl)} for this delivery.</p>}
+        </>
+      )}
+
+      {tab === 'events' && (
+        <>
+          <PatternTag id="observer" />
+          <ObserverEvents externalId={order.externalId} status={order.status} />
+        </>
       )}
     </section>
   );

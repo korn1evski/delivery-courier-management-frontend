@@ -51,6 +51,16 @@ export interface Courier {
   totalKm: number;
 }
 
+/** Why an order went to its courier (Chain of Responsibility, then Strategy). */
+export interface DispatchDecision {
+  minute: number;
+  strategy: StrategyType;
+  steps: { rule: string; before: string[]; passed: string[] }[];
+  scoreLabel: string;
+  scores: { courierId: string; score: number }[];
+  chosenCourierId: string;
+}
+
 export interface Order {
   id: string;
   externalId: string;
@@ -67,6 +77,7 @@ export interface Order {
   pickedUpAt: number | null;
   deliveredAt: number | null;
   costMdl: number;
+  dispatch?: DispatchDecision | null;
 }
 
 export interface SimulationEvent {
