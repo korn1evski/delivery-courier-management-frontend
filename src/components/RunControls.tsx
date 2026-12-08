@@ -41,6 +41,12 @@ export function RunControls({
           <span className="run-title__state">{runStateLabel[state]}</span>
           <PatternTag id="strategy" />
         </div>
+        <p className="run-scenario">
+          Seed {snapshot.seed} · {snapshot.orders.length} orders so far · {snapshot.couriers.length} couriers ·{' '}
+          {snapshot.routing === 'grid' ? 'city grid' : 'map service'} distances
+          <PatternTag id="builder" />
+          <PatternTag id="facade" />
+        </p>
 
         <div className="button-row" role="group" aria-label="Run controls">
           <PatternTag id="command" align="right" />

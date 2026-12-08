@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client';
 import type { CommandType, OrderKind, PlaceOrderRequest, Point, RunConfig, RunSnapshot, VehicleType } from '../api/types';
 import { CityMap, type PlacingState } from '../components/CityMap';
@@ -15,9 +15,20 @@ import { ReplayBar } from '../components/ReplayBar';
 import { RunControls } from '../components/RunControls';
 import { SetupForm, defaultConfig } from '../components/SetupForm';
 import { useRunStream } from '../hooks/useRunStream';
-import { PatternTag } from '../patterns/PatternTag';
+import { PatternLensContext, PatternTag, SpotlightContext } from '../patterns/PatternTag';
+import { PatternActivity } from '../components/PatternActivity';
 
-type Tab = 'orders' | 'couriers' | 'log';
+type Tab = 'orders' | 'couriers' | 'log' | 'commands';
+
+/** "SPEED 4x" → "SpeedCommand(4x)", "STEP 5" → "StepCommand(5 min)". */
+function commandClass(text: string) {
+  const [name, arg] = text.split(' ');
+  const cls = name.charAt(0) + name.slice(1).toLowerCase() + 'Command';
+  if (name === 'COMPARE') return 'runToCompletion() (comparison)';
+  if (name === 'STEP') return `${cls}(${arg} min)`;
+  if (name === 'SPEED') return `${cls}(${arg})`;
+  return `${cls}()`;
+}
 
 const kindWeights: Record<OrderKind, [number, number]> = {
   FOOD: [0.5, 4],
@@ -52,6 +63,9 @@ export function RunView({ active }: { active: boolean }) {
   const [selectedCourierId, setSelectedCourierId] = useState<string | null>(null);
   const [placing, setPlacing] = useState<PlacingState | null>(null);
   const [placeError, setPlaceError] = useState<string | null>(null);
+  const [orderFocus, setOrderFocus] = useState<{ tab: 'lifecycle' | 'dispatch' | 'price' | 'events'; key: number } | null>(null);
+  const lens = useContext(PatternLensContext);
+  const spotlight = useContext(SpotlightContext);
 
   // Replay: every snapshot received while the run is live is kept, so a finished run can be replayed.
   const history = useRef<RunSnapshot[]>([]);
@@ -73,6 +87,30 @@ export function RunView({ active }: { active: boolean }) {
       history.current[history.current.length - 1] = live;
     }
   }, [live]);
+
+  // "Show me" from the How it works page: open the part of the screen where the pattern acts.
+  useEffect(() => {
+    if (!spotlight || !live) return;
+    const orderTabs = { state: 'lifecycle', chain: 'dispatch', strategy: 'dispatch', decorator: 'price', observer: 'events' } as const;
+    if (spotlight in orderTabs) {
+      const tab = orderTabs[spotlight as keyof typeof orderTabs];
+      const candidate =
+        live.orders.find((o) => o.dispatch && o.status !== 'DELIVERED') ?? live.orders.find((o) => o.dispatch) ?? live.orders[0];
+      if (candidate) {
+        setPlacing(null);
+        setSelectedCourierId(null);
+        setSelectedOrderId(candidate.id);
+        setOrderFocus({ tab, key: Date.now() });
+      }
+    } else if (spotlight === 'command') {
+      setSelectedOrderId(null);
+      setTab('commands');
+    } else if (spotlight === 'factory-method' && live.summary.state !== 'FINISHED') {
+      setSelectedOrderId(null);
+      setPlacing({ kind: 'order', stage: 'pickup' });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spotlight]);
 
   const finished = live?.summary.state === 'FINISHED';
   const snapshot = finished && replayIndex !== null ? history.current[replayIndex] ?? live : live;
@@ -297,6 +335,8 @@ export function RunView({ active }: { active: boolean }) {
           />
         </div>
 
+        {lens && snapshot && <PatternActivity events={snapshot.events} />}
+
         <div className="stage__footer">
           <MapLegend />
           {live && (
@@ -356,7 +396,10 @@ export function RunView({ active }: { active: boolean }) {
 
             {selectedOrder && !placing && (
               <OrderDetail
+                key={`${selectedOrder.id}-${orderFocus?.key ?? 0}`}
+                initialTab={orderFocus?.tab}
                 order={selectedOrder}
+                couriers={snapshot.couriers}
                 courier={snapshot.couriers.find((c) => c.id === selectedOrder.courierId)}
                 onCancel={async (orderId) => {
                   const result = await run(() => api.cancelOrder(snapshot.id, orderId));
@@ -385,6 +428,7 @@ export function RunView({ active }: { active: boolean }) {
                   ['orders', `Orders ${snapshot.orders.length}`],
                   ['couriers', `Couriers ${snapshot.couriers.length}`],
                   ['log', 'Event log'],
+                  ['commands', `Commands ${snapshot.commands.length}`],
                 ] as [Tab, string][]
               ).map(([value, label]) => (
                 <button
@@ -397,7 +441,7 @@ export function RunView({ active }: { active: boolean }) {
                   {label}
                 </button>
               ))}
-              {tab === 'log' && <PatternTag id="observer" align="right" />}
+              {tab === 'commands' && <PatternTag id="command" align="right" />}
             </div>
 
             <div className="tab-body">
@@ -406,6 +450,30 @@ export function RunView({ active }: { active: boolean }) {
                 <CourierList couriers={snapshot.couriers} selectedCourierId={selectedCourierId} onSelect={selectCourier} />
               )}
               {tab === 'log' && <EventLog events={snapshot.events} />}
+              {tab === 'commands' && (
+                <div className="commands">
+                  <p className="muted">
+                    Every control you used became a command object on the server, executed the same way and recorded here.
+                  </p>
+                  {snapshot.commands.length === 0 ? (
+                    <p className="empty">No commands yet. Press Start, Pause, a speed or Step.</p>
+                  ) : (
+                    <ol className="event-log">
+                      {[...snapshot.commands].reverse().map((c, i) => {
+                        const [minute, ...name] = c.replace('t=', '').split(' ');
+                        return (
+                          <li key={`${c}-${i}`} className="event">
+                            <span className="event__minute">{minute.padStart(3, '0')}</span>
+                            <span className="event__message">
+                              <code>{commandClass(name.join(' '))}</code>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+                </div>
+              )}
             </div>
           </>
         )}

@@ -1,6 +1,13 @@
-import { useState } from 'react';
-import type { RunConfig, StrategyType } from '../api/types';
+import { useId, useState } from 'react';
+import type { RoutingMode, RunConfig, StrategyType } from '../api/types';
 import { strategyDescription, strategyLabel } from '../lib/labels';
+import { PatternTag } from '../patterns/PatternTag';
+
+const strategyClass: Record<StrategyType, string> = {
+  NEAREST: 'NearestCourierStrategy',
+  LOWEST_COST: 'LowestCostStrategy',
+  LEAST_LOADED: 'LeastLoadedStrategy',
+};
 
 const strategies: StrategyType[] = ['NEAREST', 'LOWEST_COST', 'LEAST_LOADED'];
 
@@ -55,24 +62,27 @@ export function SetupForm({ withStrategy, submitLabel, busy, onSubmit }: SetupFo
   const [durationMinutes, setDuration] = useState(defaultConfig.durationMinutes);
   const [seed, setSeed] = useState(defaultConfig.seed);
   const [strategy, setStrategy] = useState<StrategyType>('NEAREST');
+  const [routingMode, setRoutingMode] = useState<RoutingMode>('GRID');
+  // Both the live run and the comparison show this form, so element ids must be unique.
+  const uid = useId();
 
   return (
     <form
       className="setup"
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit({ orderCount, courierCount, durationMinutes, seed, ...(withStrategy ? { strategy } : {}) });
+        onSubmit({ orderCount, courierCount, durationMinutes, seed, routingMode, ...(withStrategy ? { strategy } : {}) });
       }}
     >
-      <NumberField id="orders" label="Orders" hint="Created during the first 60% of the run." value={orderCount} min={1} max={100} onChange={setOrderCount} />
-      <NumberField id="couriers" label="Couriers" hint="Bicycle, scooter and car, in turn." value={courierCount} min={1} max={20} onChange={setCourierCount} />
-      <NumberField id="duration" label="Duration" hint="Virtual minutes." value={durationMinutes} min={60} max={480} step={30} onChange={setDuration} />
+      <NumberField id={`${uid}-orders`} label="Orders" hint="Created during the first 60% of the run." value={orderCount} min={1} max={100} onChange={setOrderCount} />
+      <NumberField id={`${uid}-couriers`} label="Couriers" hint="Bicycle, scooter and car, in turn." value={courierCount} min={1} max={20} onChange={setCourierCount} />
+      <NumberField id={`${uid}-duration`} label="Duration" hint="Virtual minutes." value={durationMinutes} min={60} max={480} step={30} onChange={setDuration} />
 
       <div className="field">
-        <label htmlFor="seed">Seed</label>
+        <label htmlFor={`${uid}-seed`}>Seed</label>
         <div className="field__row">
           <input
-            id="seed"
+            id={`${uid}-seed`}
             type="number"
             min={0}
             value={seed}
@@ -100,6 +110,46 @@ export function SetupForm({ withStrategy, submitLabel, busy, onSubmit }: SetupFo
           </div>
         </fieldset>
       )}
+
+      <fieldset className="field">
+        <legend>
+          Distance calculator <PatternTag id="adapter" />
+        </legend>
+        <div className="segmented" role="radiogroup" aria-label="Distance calculator">
+          <button type="button" role="radio" aria-checked={routingMode === 'GRID'} className={routingMode === 'GRID' ? 'is-selected' : ''} onClick={() => setRoutingMode('GRID')}>
+            City grid
+          </button>
+          <button type="button" role="radio" aria-checked={routingMode === 'MAP_API'} className={routingMode === 'MAP_API' ? 'is-selected' : ''} onClick={() => setRoutingMode('MAP_API')}>
+            Map service
+          </button>
+        </div>
+        <p className="field__hint">
+          {routingMode === 'GRID'
+            ? 'Counts city blocks. Used through GridRoutingAdapter.'
+            : 'Asks a map client in metres over real Chișinău coordinates. Used through MapApiRoutingAdapter.'}{' '}
+          The simulation code is the same either way.
+        </p>
+      </fieldset>
+
+      <div className="builder-preview">
+        <span className="builder-preview__title">
+          What the server builds <PatternTag id="builder" />
+        </span>
+        <pre>
+          <code>
+            {`new ScenarioBuilder()
+    .seed(${seed})
+    .orderCount(${orderCount})
+    .courierCount(${courierCount})
+    .durationMinutes(${durationMinutes})
+    .build();`}
+            {withStrategy && `
+// dispatch: ${strategyClass[strategy]}`}
+            {`
+// routing:  ${routingMode === 'GRID' ? 'GridRoutingAdapter' : 'MapApiRoutingAdapter'}`}
+          </code>
+        </pre>
+      </div>
 
       <button type="submit" className="btn btn--primary btn--wide" disabled={busy}>
         {busy ? 'Working…' : submitLabel}
