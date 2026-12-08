@@ -38,9 +38,17 @@ Two modes:
 - **Deliveries over time** and **deliveries per courier** charts.
 - **Report from statistics-service** (Composite pattern on the backend). Statistics arrive asynchronously through RabbitMQ, so the screen shows *"Collecting statistics: 240 of 300 events received"* until every event the simulation sent has arrived.
 
-### Design patterns view
+### How it works and the design patterns view
 
-The **Show design patterns** switch in the top bar marks every part of the screen with the pattern behind it — all 12: Factory Method, Builder, Prototype, Adapter, Decorator, Facade, Composite, Strategy, State, Observer, Command and Chain of Responsibility. Clicking a tag shows where the pattern lives in the backend, which problem it solves and what it does on this screen. It is meant for presenting the project.
+- **How it works** (third tab): the microservices architecture and all 12 design patterns in plain words, each with an everyday analogy, a small flow diagram, where to see it and a **Show me** button that opens the right screen, switches the pattern tags on and highlights the pattern.
+- **Show design patterns** (switch in the top bar): pink tags mark the pattern behind each part of the screen; click one for a plain explanation, the problem it solves and the backend classes. A **Patterns at work** feed under the map says, live, which pattern did what.
+- **Order panel**, one tab per pattern at work:
+  - *Lifecycle* — the order's **State** diagram: current state, allowed moves, no cancelling after pickup.
+  - *Why this courier* — the eligibility rules one by one (**Chain of Responsibility**) and the score each courier got (**Strategy**).
+  - *Price* — the base price wrapped in each extra (**Decorator**).
+  - *Events* — the listeners notified and the history they wrote (**Observer**).
+- **Commands** tab: every control you used, as the **Command** object the server executed.
+- **New run** form: a live preview of the **Builder** calls, and a choice of distance calculator — city grid or map service — the two **Adapters**.
 
 ## Running
 
