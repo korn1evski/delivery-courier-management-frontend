@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api } from './api/client';
-import { patternOrder, patterns } from './patterns/patterns';
-import { PatternLensContext } from './patterns/PatternTag';
+import { patternOrder, patterns, type PatternId } from './patterns/patterns';
+import { PatternLensContext, SpotlightContext } from './patterns/PatternTag';
+import { HowItWorksView } from './views/HowItWorksView';
 import { CompareView } from './views/CompareView';
 import { RunView } from './views/RunView';
 
-type View = 'run' | 'compare';
+type View = 'run' | 'compare' | 'how';
 type Backend = 'checking' | 'online' | 'offline';
 
 function useBackendStatus(): Backend {
@@ -47,10 +48,24 @@ function Logo() {
 export default function App() {
   const [view, setView] = useState<View>('run');
   const [lens, setLens] = useState(false);
+  const [spotlight, setSpotlight] = useState<PatternId | null>(null);
   const backend = useBackendStatus();
+
+  // "Show me": open the screen where the pattern works, switch tags on and highlight it.
+  const show = (id: PatternId) => {
+    setView(patterns[id].view);
+    setLens(true);
+    setSpotlight(id);
+  };
+  useEffect(() => {
+    if (!spotlight) return;
+    const timer = setTimeout(() => setSpotlight(null), 8000);
+    return () => clearTimeout(timer);
+  }, [spotlight]);
 
   return (
     <PatternLensContext.Provider value={lens}>
+    <SpotlightContext.Provider value={spotlight}>
     <div className={`app${lens ? ' app--lens' : ''}`}>
       <header className="topbar">
         <div className="brand">
@@ -70,6 +85,9 @@ export default function App() {
           >
             Compare strategies
           </button>
+          <button className={view === 'how' ? 'is-selected' : ''} aria-current={view === 'how' ? 'page' : undefined} onClick={() => setView('how')}>
+            How it works
+          </button>
         </nav>
 
         <label className="lens-toggle">
@@ -88,8 +106,9 @@ export default function App() {
       {lens && (
         <div className="lens-strip" role="note">
           <p>
-            Magenta tags mark the design pattern behind each part of the screen. Click one to see the class and the problem
-            it solves.
+            <strong>Design patterns view.</strong> Each pink tag names the pattern working in that part of the screen. Click a
+            tag for a plain explanation, or open <button className="link-button" onClick={() => setView('how')}>How it works</button>{' '}
+            for the guided tour.
           </p>
           <ul>
             {(['Creational', 'Structural', 'Behavioral'] as const).map((category) => (
@@ -105,6 +124,17 @@ export default function App() {
         </div>
       )}
 
+      {spotlight && view !== 'how' && (
+        <div className="spotlight-hint" role="status">
+          <span>
+            Looking for <strong>{patterns[spotlight].name}</strong>: {patterns[spotlight].where}
+          </span>
+          <button className="link-button" onClick={() => setSpotlight(null)}>
+            Done
+          </button>
+        </div>
+      )}
+
       <main className="main">
         {/* Both views stay mounted so a running simulation keeps streaming while you compare. */}
         <div hidden={view !== 'run'}>
@@ -113,8 +143,10 @@ export default function App() {
         <div hidden={view !== 'compare'}>
           <CompareView />
         </div>
+        {view === 'how' && <HowItWorksView onShow={show} />}
       </main>
     </div>
+    </SpotlightContext.Provider>
     </PatternLensContext.Provider>
   );
 }
