@@ -11,6 +11,10 @@ Web dashboard for the delivery simulator, built for the **ASS** and **TPSS** uni
 
 ## Screens
 
+![Live run with the design patterns view switched on](docs/screenshots/live-run.png)
+
+More screenshots, one per design pattern, are in [docs/screenshots](docs/screenshots).
+
 ### Live run
 
 - **New run:** orders, couriers, duration, seed and dispatch strategy.
