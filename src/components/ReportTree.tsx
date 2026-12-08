@@ -7,7 +7,9 @@ const readable = (name: string) =>
 
 function formatValue(node: ReportNode) {
   const value = node.value ?? 0;
-  const text = Number.isInteger(value) ? String(value) : value.toFixed(2);
+  // Money always gets two decimals so a column of amounts lines up.
+  const decimals = node.unit === 'MDL' ? 2 : Number.isInteger(value) ? 0 : 2;
+  const text = value.toFixed(decimals);
   return node.unit ? `${text} ${node.unit}` : text;
 }
 
